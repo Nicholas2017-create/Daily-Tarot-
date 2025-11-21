@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <title>每日塔羅運勢 (完美最終版)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Noto Serif TC', serif;
+            background-color: #050505;
+            background-image: 
+                radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
+                radial-gradient(at 50% 0%, hsla(260,39%,20%,1) 0, transparent 50%), 
+                radial-gradient(at 100% 0%, hsla(339,49%,15%,1) 0, transparent 50%);
+            color: #e2e8f0;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* --- 3D 翻轉 --- */
+        .perspective-1000 { perspective: 1000px; }
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d;
+        }
+        .card-inner.flipped { transform: rotateY(180deg); }
+        
+        /* --- 震動動畫 (洗牌感) --- */
+        @keyframes card-shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+        .shaking {
+            animation: card-shake 0.5s ease-in-out;
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 1rem;
+            box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.8);
+            overflow: hidden;
+        }
+
+        .card-back {
+            background: #1e1b4b;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%239d8b38' fill-opacity='0.2'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            border: 2px solid #fbbf24;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        .card-front {
+            background-color: #27272a; 
+            transform: rotateY(180deg);
+            border: 1px solid #b45309; 
+        }
+
+        .card-image-container {
+            position: relative;
+            width: 100%;
+            height: 85%; 
+            background-color: #18181b; 
+            overflow: hidden;
+            border-bottom: 1px solid #b45309;
+        }
+
+        .card-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover; 
+            object-position: top center;
+            transition: transform 0.5s ease;
+        }
+        .card-reversed-img { transform: rotate(180deg); }
+
+        .glow-effect { animation: pulse-glow 3s infinite; }
+        @keyframes pulse-glow {
+            0% { box-shadow: 0 0 15px rgba(251, 191, 36, 0.2); }
+            50% { box-shadow: 0 0 50px rgba(251, 191, 36, 0.6); }
+            100% { box-shadow: 0 0 15px rgba(251, 191, 36, 0.2); }
+        }
+
+        .fade-in-up { animation: fadeInUp 0.8s ease-out forwards; opacity: 0; transform: translateY(20px); }
+        @keyframes fadeInUp { to { opacity: 1; transform: translateY(0); } }
+
+        #stars-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
+    </style>
+</head>
+<body class="flex flex-col items-center min-h-screen">
+
+    <div id="stars-container"></div>
+
+    <header class="w-full text-center pt-12 pb-6 px-4 z-10">
+        <h1 class="text-4xl md:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-100 to-amber-200 mb-3 tracking-wider" style="text-shadow: 0 0 20px rgba(251, 191, 36, 0.3);">
+            每日塔羅運勢
+        </h1>
+        <p class="text-indigo-200 text-sm md:text-base font-light tracking-widest opacity-80">
+            靜心 · 專注 · 指引
+        </p>
+    </header>
+
+    <main class="flex-grow flex flex-col items-center justify-start w-full max-w-4xl px-4 pb-12 z-10">
+        
+        <div class="w-full flex flex-col items-center mb-6">
+            
+            <div id="instruction" class="h-8 text-center mb-4 transition-opacity duration-500">
+                <p class="text-amber-100 animate-pulse text-lg">請在心中默念問題，然後點擊牌面</p>
+            </div>
+
+            <div class="perspective-1000 w-[280px] h-[480px] md:w-[320px] md:h-[540px] cursor-pointer group relative" onclick="drawCard()" id="cardContainer">
+                <div id="cardGlow" class="absolute inset-0 rounded-2xl bg-amber-500 blur-2xl opacity-0 transition-opacity duration-700 -z-10"></div>
+
+                <div class="card-inner" id="cardInner">
+                    <!-- 卡背 -->
+                    <div class="card-face card-back">
+                        <div class="w-48 h-72 border border-amber-500/30 flex items-center justify-center">
+                            <div class="text-amber-400 opacity-80 text-6xl">✦</div>
+                        </div>
+                    </div>
+
+                    <!-- 卡面 -->
+                    <div class="card-face card-front flex flex-col">
+                        <div class="card-image-container">
+                            <img id="cardImage" src="" alt="Tarot Card" class="card-img" referrerpolicy="no-referrer" onerror="handleImageError(this)">
+                            <div id="cardFallback" class="absolute inset-0 flex items-center justify-center bg-slate-800 text-slate-400 hidden flex-col">
+                                <span class="text-4xl mb-2">🔮</span>
+                                <span class="text-xs">Loading...</span>
+                            </div>
+                        </div>
+                        
+                        <div class="h-[15%] bg-gradient-to-b from-slate-900 to-black flex flex-col items-center justify-center p-2 text-center relative border-t border-amber-900/50">
+                            <h3 id="cardName" class="text-lg md:text-xl text-amber-100 font-bold tracking-wide">Card Name</h3>
+                            <p id="cardKeywords" class="text-[10px] md:text-xs text-amber-500/80 tracking-wider uppercase mt-1">Keywords</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 唯一的按鈕：再次抽取 (單獨置中) -->
+            <button id="resetBtn" onclick="resetDeck()" class="mt-8 px-8 py-3 bg-indigo-900/50 hover:bg-indigo-800/70 border border-indigo-500/30 rounded-full text-indigo-100 text-sm tracking-[0.2em] transition-all duration-500 opacity-0 pointer-events-none translate-y-4 shadow-[0_0_20px_rgba(99,102,241,0.2)] backdrop-blur-sm transform hover:scale-105">
+                再次抽取
+            </button>
+        </div>
+
+        <!-- 解釋區域 -->
+        <div id="resultContainer" class="w-full hidden px-2">
+            <div class="bg-black/60 backdrop-blur-md border border-slate-800/50 p-6 md:p-8 rounded-xl shadow-2xl max-w-xl mx-auto text-center relative">
+                <div class="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-amber-700 to-transparent"></div>
+                
+                <div class="space-y-6 text-left md:text-center">
+                    <div>
+                        <h4 class="text-indigo-400 text-xs font-bold uppercase tracking-widest mb-2 opacity-70">運勢解讀</h4>
+                        <p id="cardMeaning" class="text-slate-200 leading-relaxed text-lg font-light">
+                            <!-- Meaning -->
+                        </p>
+                    </div>
+                    
+                    <div class="pt-4 border-t border-white/10">
+                        <h4 class="text-amber-500 text-xs font-bold uppercase tracking-widest mb-2 opacity-70">建議</h4>
+                        <p id="cardAdvice" class="text-slate-300 leading-relaxed italic text-base">
+                            <!-- Advice -->
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="w-full text-center py-6 text-slate-600 text-xs relative z-10">
+        <p>© 2025 Daily Tarot Insight</p>
+    </footer>
+
+    <script>
+        // 圖片預載 (隨機預載 8 張以平衡流量與體驗)
+        const baseUrl = "https://www.sacred-texts.com/tarot/pkt/img/";
+        window.onload = function() {
+            for(let i=0; i<8; i++) {
+                const id = Math.floor(Math.random() * 22).toString().padStart(2, '0');
+                new Image().src = `${baseUrl}ar${id}.jpg`;
+            }
+            createStars();
+        };
+
+        function handleImageError(img) {
+            img.style.display = 'none';
+            document.getElementById('cardFallback').style.display = 'flex';
+        }
+
+        // 塔羅牌數據
+        const tarotDeck = [
+            { id: "00", name: "0. 愚者", upright: { keywords: "新的開始 · 自由 · 天真", meaning: "今天充滿了無限的可能性，像是一張白紙準備迎接新的冒險。拋開恐懼，相信直覺。", advice: "保持開放的心態，勇敢踏出舒適圈。" }, reversed: { keywords: "魯莽 · 風險 · 時機未到", meaning: "你可能過於衝動或天真，忽視了眼前的風險。現在可能不是展開新計畫的最佳時機。", advice: "在行動前請三思，檢查是否有疏漏的細節。" }},
+            { id: "01", name: "I. 魔術師", upright: { keywords: "創造力 · 能力 · 展現", meaning: "你擁有實現目標所需的所有資源與能力。這是將想法轉化為現實的強大時刻，專注力處於巔峰。", advice: "相信自己的才華，現在是主動出擊的最佳時機。" }, reversed: { keywords: "才華被埋沒 · 溝通不良", meaning: "你可能感到有心無力，或者你的才能沒有被正確發揮。小心溝通上的誤會，或是被表象迷惑。", advice: "重新檢視你的計畫，確認你的動機是否純正。" }},
+            { id: "02", name: "II. 女祭司", upright: { keywords: "直覺 · 神秘 · 內在智慧", meaning: "今天適合向內探索，你的直覺非常敏銳。適合冥想或安靜獨處，答案在你的內心深處。", advice: "傾聽內心的聲音，如果感覺不對勁，請相信那個感覺。" }, reversed: { keywords: "忽視直覺 · 膚淺", meaning: "你可能過於依賴外在的聲音而忽略了自己的直覺，或者某些隱藏的事情即將浮出水面。", advice: "不要抗拒內在的聲音，試著面對那些被你壓抑的情緒。" }},
+            { id: "03", name: "III. 皇后", upright: { keywords: "豐盛 · 自然 · 母性", meaning: "充滿溫柔與創造的能量。你可能會感受到物質上的豐盛或情感上的滿足。適合照顧自己、接觸大自然。", advice: "以溫柔的方式對待他人與自己，享受生活中的美好。" }, reversed: { keywords: "依賴 · 創造力受阻", meaning: "可能在情感上過於依賴他人，或者感到缺乏靈感。也要注意是否對某人事物過度保護而造成壓力。", advice: "學習情感獨立，給自己和他人一些喘息的空間。" }},
+            { id: "04", name: "IV. 皇帝", upright: { keywords: "權威 · 結構 · 穩定", meaning: "今天需要邏輯、紀律與結構。你可能需要扮演領導角色或建立秩序。穩紮穩打是今天的基調。", advice: "保持理性，制定計畫並嚴格執行，展現你的魄力。" }, reversed: { keywords: "固執 · 控制欲 · 缺乏紀律", meaning: "你可能過於專斷獨行，或者反過來，感到生活缺乏結構和紀律，顯得混亂。", advice: "放下過度的控制欲，或者為散漫的生活建立一點規則。" }},
+            { id: "05", name: "V. 教皇", upright: { keywords: "傳統 · 學習 · 精神指引", meaning: "適合尋求團體認同或遵循傳統規則。適合學習正規知識、尋求導師建議，或參與團體活動。", advice: "尊重傳統智慧，在既有的框架中尋求穩定的發展。" }, reversed: { keywords: "挑戰傳統 · 個人信仰", meaning: "你可能對既有的規範感到束縛，想要打破傳統。今天適合探索非主流的途徑或建立自己的信仰系統。", advice: "不要盲目跟隨群眾，勇敢質疑不合理的規則。" }},
+            { id: "06", name: "VI. 戀人", upright: { keywords: "選擇 · 和諧 · 關係", meaning: "主題圍繞著人際關係與價值觀的選擇。可能會面臨重要決定，或與某人關係更緊密（不限於愛情）。", advice: "跟隨你的心，選擇符合你真實價值觀的道路。" }, reversed: { keywords: "不和諧 · 分離 · 衝突", meaning: "人際關係可能出現衝突或溝通不良。你可能面臨一個兩難的抉擇，感到內心衝突。", advice: "誠實面對關係中的問題，不要逃避必要的溝通。" }},
+            { id: "07", name: "VII. 戰車", upright: { keywords: "意志力 · 勝利 · 行動", meaning: "透過專注與意志力，你能克服任何障礙。雖然有衝突，但只要保持控制力與決心，成功就在眼前。", advice: "鎖定目標，不要被情緒左右，勇往直前。" }, reversed: { keywords: "失控 · 阻礙 · 缺乏方向", meaning: "你可能感覺失去了對局面的控制，或者前進的動力受阻。可能過於衝動而導致方向錯誤。", advice: "暫停下來，重新評估你的方向，不要硬碰硬。" }},
+            { id: "08", name: "VIII. 力量", upright: { keywords: "勇氣 · 耐心 · 內在力量", meaning: "今天的挑戰需要用「柔性」的力量化解。你擁有足夠的內在勇氣面對困難，而非透過蠻力。", advice: "以柔克剛，控制衝動，用堅定的溫柔處理問題。" }, reversed: { keywords: "自我懷疑 · 軟弱 · 情緒", meaning: "你可能對自己缺乏信心，或者讓恐懼和情緒掌控了你。小心不要被憤怒沖昏頭。", advice: "找回你的自信，承認你的恐懼，但不要被它擊倒。" }},
+            { id: "09", name: "IX. 隱士", upright: { keywords: "反省 · 獨處 · 指引", meaning: "適合從喧囂中抽離，給自己獨處的時光。答案不在外在，而在你的內心深處。適合自我反省。", advice: "花點時間獨處，思考你真正想要的是什麼。" }, reversed: { keywords: "孤立 · 寂寞 · 拒絕溝通", meaning: "你可能過度封閉自己，導致孤立無援。或者你拒絕接受他人的建議，固步自封。", advice: "適度地敞開心扉，獨處是為了充電，不是為了逃避世界。" }},
+            { id: "10", name: "X. 命運之輪", upright: { keywords: "改變 · 機遇 · 循環", meaning: "事情正在變化，往往是你無法控制的。可能是意外的好運或轉折。記住生命是循環的，順勢而為。", advice: "保持彈性，適應變化，把握出現在眼前的機會。" }, reversed: { keywords: "運勢不佳 · 停滯 · 抵抗", meaning: "你可能遇到一些倒霉事，或者感覺計畫停滯不前。你可能正在抵抗不可避免的變化。", advice: "不要與命運抗衡，接受暫時的低谷，耐心等待下一次轉機。" }},
+            { id: "11", name: "XI. 正義", upright: { keywords: "公平 · 真相 · 因果", meaning: "強調公平與誠實。過去的努力會得到應有回報。面臨決策時，請務必客觀理性，考量事實。", advice: "做對的事，保持誠實，即使這意味著要面對真相。" }, reversed: { keywords: "不公平 · 偏見 · 逃避", meaning: "你可能遭受不公平的對待，或者你自己在評判他人時帶有偏見。小心不要逃避你應負的責任。", advice: "誠實檢視自己的行為，確保你沒有雙重標準。" }},
+            { id: "12", name: "XII. 倒吊人", upright: { keywords: "犧牲 · 新視角 · 等待", meaning: "事情暫時停滯，但這不是壞事。需要換個角度看世界。或許需要放下某些執著，才能獲得新領悟。", advice: "不要強求結果，試著退後一步，用不同的觀點重新審視。" }, reversed: { keywords: "無謂犧牲 · 固執 · 停滯", meaning: "你可能在做無謂的犧牲，或者因為固執而不願改變觀點，導致局面僵持不下。", advice: "問問自己，你的堅持是否有意義？也許是時候放手了。" }},
+            { id: "13", name: "XIII. 死神", upright: { keywords: "結束 · 轉變 · 重生", meaning: "代表「結束與新的開始」。適合斷捨離壞習慣、舊關係或過時想法。唯有放手，新事物才能進入。", advice: "擁抱改變，接受某些事情已經結束的事實，準備迎接新生。" }, reversed: { keywords: "抗拒改變 · 停滯 · 恐懼", meaning: "你極力抗拒必要的改變，緊抓著已經不適合你的人事物不放。這只會延長痛苦。", advice: "放手是艱難的，但卻是成長的必經之路。相信結束是為了更好的開始。" }},
+            { id: "14", name: "XIV. 節制", upright: { keywords: "平衡 · 療癒 · 耐心", meaning: "主題是「中庸之道」。避免極端，尋求平衡點。適合溝通、協調與自我療癒，保持平和心境。", advice: "不要急躁，試著調和對立的觀點，尋求雙贏的局面。" }, reversed: { keywords: "失衡 · 過度 · 缺乏耐心", meaning: "生活失去了平衡，你可能在某方面過度縱容自己（如飲食、消費）。人際關係可能因缺乏耐心而緊張。", advice: "重新審視你的生活方式，找回失去的平衡點，練習耐心。" }},
+            { id: "15", name: "XV. 惡魔", upright: { keywords: "束縛 · 誘惑 · 物質", meaning: "可能感到被某種情況、慾望或負面想法束縛。注意不要過度沈迷於物質享受或不健康關係。", advice: "檢視生活中是否有讓你感到不自由的地方，拿回你的主導權。" }, reversed: { keywords: "解脫 · 打破束縛 · 覺醒", meaning: "這是一個好兆頭，代表你正在從不健康的依賴或束縛中解脫出來，重獲自由。", advice: "繼續保持覺知，堅定地切斷那些不再服務於你的連結。" }},
+            { id: "16", name: "XVI. 高塔", upright: { keywords: "突變 · 覺醒 · 破壞", meaning: "可能發生意料之外的事件，打破原有認知或計畫。雖然震驚，但這是為了打破虛假基礎，建立真實未來。", advice: "深呼吸，接受突如其來的變化，這是宇宙在幫你掃除障礙。" }, reversed: { keywords: "避免災難 · 延遲改變", meaning: "你可能勉強躲過了一場危機，但根本問題尚未解決。或者你因為恐懼而在此刻抗拒必要的劇變。", advice: "逃避不能解決問題，不如鼓起勇氣面對那些需要改變的事實。" }},
+            { id: "17", name: "XVII. 星星", upright: { keywords: "希望 · 靈感 · 平靜", meaning: "雨過天晴，充滿希望與療癒的能量。靈感源源不絕，對未來充滿信心。適合許願。", advice: "保持樂觀，分享你的光芒，相信宇宙會支持你。" }, reversed: { keywords: "失望 · 缺乏信心 · 悲觀", meaning: "你可能感到希望渺茫，對未來失去信心。靈感枯竭，感覺自己與宇宙失去了連結。", advice: "不要放棄希望，試著從小事中找回感恩的心，重燃內在的光芒。" }},
+            { id: "18", name: "XVIII. 月亮", upright: { keywords: "不安 · 幻覺 · 潛意識", meaning: "事情看起來模糊不清，感到迷惘或焦慮。不要輕信表面現象，面對你的恐懼與潛意識。", advice: "如果感到困惑，先暫緩重大決定，等待迷霧散去。" }, reversed: { keywords: "真相大白 · 恐懼消退", meaning: "混亂和迷惑即將結束，事情的真相開始浮現。你開始看清事物的本質，不再被恐懼控制。", advice: "相信你現在所看到的真相，即使它可能令人不舒服。" }},
+            { id: "19", name: "XIX. 太陽", upright: { keywords: "快樂 · 成功 · 活力", meaning: "充滿陽光、活力與喜悅。無論做什麼都容易獲得成功與認可。盡情展現你自己吧！", advice: "享受當下，保持自信，你的正能量會感染身邊的人。" }, reversed: { keywords: "暫時的陰影 · 缺乏熱情", meaning: "雖然整體還是正向的，但可能有些小陰影遮住了陽光。也許你感到缺乏動力，或因過度自信而遭受挫折。", advice: "不要因為小挫折而氣餒，你的光芒只是暫時被遮蔽了。" }},
+            { id: "20", name: "XX. 審判", upright: { keywords: "覺醒 · 決斷 · 召喚", meaning: "可能會聽到內心召喚，或到達人生轉捩點。需要清晰判斷並為過去做總結，準備進入下一階段。", advice: "誠實面對過去的自己，原諒並放下，然後大步向前。" }, reversed: { keywords: "自我懷疑 · 逃避決定", meaning: "你可能在逃避一個重要的決定，或者對過去的錯誤耿耿於懷，無法原諒自己。", advice: "停止自我批判，接受過去已經發生，現在是你做出改變的時候了。" }},
+            { id: "21", name: "XXI. 世界", upright: { keywords: "完成 · 圓滿 · 旅行", meaning: "一個階段完美結束，獲得成就與圓滿。適合慶祝努力，或規劃下一個宏偉目標。", advice: "感受當下的滿足感，你已經做得很好，給自己一個大大的肯定。" }, reversed: { keywords: "未完成 · 缺乏收尾", meaning: "你離目標只差最後一步，但似乎感覺還沒完全準備好結束。可能有些事情還懸而未決。", advice: "堅持下去，完成最後的收尾工作，不要在終點前放棄。" }}
+        ];
+
+        let isFlipped = false;
+        let isAnimating = false;
+        
+        const elements = {
+            cardContainer: document.getElementById('cardContainer'),
+            cardInner: document.getElementById('cardInner'),
+            cardGlow: document.getElementById('cardGlow'),
+            cardImage: document.getElementById('cardImage'),
+            cardName: document.getElementById('cardName'),
+            cardKeywords: document.getElementById('cardKeywords'),
+            resultContainer: document.getElementById('resultContainer'),
+            cardMeaning: document.getElementById('cardMeaning'),
+            cardAdvice: document.getElementById('cardAdvice'),
+            instruction: document.getElementById('instruction'),
+            resetBtn: document.getElementById('resetBtn')
+        };
+
+        // 觸覺回饋
+        function triggerHaptic() {
+            if (navigator.vibrate) navigator.vibrate(20);
+        }
+
+        function drawCard() {
+            if (isFlipped || isAnimating) return;
+            isAnimating = true;
+
+            const randomIndex = Math.floor(Math.random() * tarotDeck.length);
+            const selectedCardData = tarotDeck[randomIndex];
+            const isReversed = Math.random() < 0.5;
+
+            elements.instruction.style.opacity = '0';
+            elements.cardContainer.classList.remove('cursor-pointer');
+
+            // 階段一：洗牌震動
+            elements.cardContainer.classList.add('shaking');
+            triggerHaptic();
+            
+            setTimeout(() => {
+                // 階段二：翻牌
+                elements.cardContainer.classList.remove('shaking');
+                elements.cardInner.classList.add('flipped');
+                elements.cardGlow.classList.remove('opacity-0');
+                elements.cardGlow.classList.add('glow-effect');
+                triggerHaptic();
+
+                setTimeout(() => {
+                    const activeData = isReversed ? selectedCardData.reversed : selectedCardData.upright;
+                    const statusSuffix = isReversed ? " (逆位)" : ""; 
+
+                    if (isReversed) {
+                        elements.cardImage.classList.add('card-reversed-img');
+                    } else {
+                        elements.cardImage.classList.remove('card-reversed-img');
+                    }
+
+                    elements.cardImage.src = `${baseUrl}ar${selectedCardData.id}.jpg`;
+                    elements.cardImage.style.display = 'block';
+                    document.getElementById('cardFallback').style.display = 'none';
+                    
+                    const fullTitle = selectedCardData.name.split(". ")[1] + statusSuffix;
+                    elements.cardName.innerText = fullTitle; 
+                    elements.cardKeywords.innerText = activeData.keywords;
+                    elements.cardMeaning.innerText = activeData.meaning;
+                    elements.cardAdvice.innerText = activeData.advice;
+
+                    isFlipped = true;
+                }, 200);
+
+                // 階段三：顯示結果與重抽按鈕
+                setTimeout(() => {
+                    elements.resultContainer.classList.remove('hidden');
+                    elements.resultContainer.classList.add('fade-in-up');
+                    elements.resetBtn.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
+                    
+                    isAnimating = false;
+                    elements.resultContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }, 800);
+                
+            }, 500);
+        }
+
+        function resetDeck() {
+            if (!isFlipped || isAnimating) return;
+            isAnimating = true;
+
+            elements.resultContainer.classList.add('hidden');
+            elements.resultContainer.classList.remove('fade-in-up');
+            elements.resetBtn.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
+            
+            elements.cardInner.classList.remove('flipped');
+            elements.cardGlow.classList.remove('glow-effect');
+            elements.cardGlow.classList.add('opacity-0');
+
+            setTimeout(() => {
+                elements.cardImage.classList.remove('card-reversed-img');
+                elements.instruction.style.opacity = '1';
+                elements.cardContainer.classList.add('cursor-pointer');
+                isFlipped = false;
+                isAnimating = false;
+            }, 800);
+        }
+
+        function createStars() {
+            const container = document.getElementById('stars-container');
+            const starCount = 120;
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                const size = Math.random() * 2;
+                star.style.cssText = `position:absolute; left:${Math.random()*100}%; top:${Math.random()*100}%; width:${size}px; height:${size}px; background:white; border-radius:50%; opacity:${Math.random() * 0.5}; animation: twinkle ${Math.random()*3+2}s infinite ${Math.random()*5}s;`;
+                container.appendChild(star);
+            }
+        }
+        const style = document.createElement('style');
+        style.innerHTML = `@keyframes twinkle { 0%, 100% { opacity: 0.1; } 50% { opacity: 0.8; } }`;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
